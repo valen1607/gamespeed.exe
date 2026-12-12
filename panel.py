@@ -14,7 +14,7 @@ VK_OEM_PLUS = 0xBB  # ปุ่ม =/+ แถวบน
 VK_OEM_MINUS = 0xBD # ปุ่ม -/_ แถวบน
 
 pm = None
-target_speed = 2.0
+target_speed = 1.1  # เริ่มต้นที่ 1.1x (ปรับแบบเนียนๆ)
 is_active = False
 is_connected = False
 running = True
@@ -24,7 +24,6 @@ def connect_game():
     try:
         if pm is None:
             pm = pymem.Pymem("gta_sa.exe")
-        # ทดสอบอ่านค่าเพื่อเช็กว่าเกมยังเปิดอยู่
         pm.read_int(PLAYER_PED_PTR)
         if not is_connected:
             is_connected = True
@@ -62,8 +61,8 @@ def change_speed_step(delta):
     new_val = round(target_speed + delta, 1)
     if new_val < 1.0:
         new_val = 1.0
-    elif new_val > 5.0:
-        new_val = 5.0
+    elif new_val > 3.0:
+        new_val = 3.0
     target_speed = new_val
     root.after(0, lambda: slider.set(target_speed))
     root.after(0, update_ui)
@@ -77,13 +76,13 @@ def worker_loop():
     check_timer = 0
 
     while running:
-        # 1. เช็กการเชื่อมต่อเกมทุกๆ 1 วินาที
+        # เช็กการเชื่อมต่อเกมทุกๆ 1 วินาที
         check_timer += 1
         if check_timer >= 100:
             connect_game()
             check_timer = 0
 
-        # 2. ตรวจจับปุ่ม F9 (เปิด/ปิด)
+        # ตรวจจับปุ่ม F9 (เปิด/ปิด)
         f9_down = bool(user32.GetAsyncKeyState(VK_F9) & 0x8000)
         if f9_down and not prev_f9:
             is_active = not is_active
@@ -92,19 +91,19 @@ def worker_loop():
             root.after(0, update_ui)
         prev_f9 = f9_down
 
-        # 3. ตรวจจับปุ่ม + (เพิ่มความเร็ว 0.5x)
+        # ตรวจจับปุ่ม + (เพิ่มความเร็วทีละ 0.1x)
         plus_down = bool((user32.GetAsyncKeyState(VK_ADD) & 0x8000) or (user32.GetAsyncKeyState(VK_OEM_PLUS) & 0x8000))
         if plus_down and not prev_plus:
-            change_speed_step(0.5)
+            change_speed_step(0.1)
         prev_plus = plus_down
 
-        # 4. ตรวจจับปุ่ม - (ลดความเร็ว 0.5x)
+        # ตรวจจับปุ่ม - (ลดความเร็วทีละ 0.1x)
         minus_down = bool((user32.GetAsyncKeyState(VK_SUBTRACT) & 0x8000) or (user32.GetAsyncKeyState(VK_OEM_MINUS) & 0x8000))
         if minus_down and not prev_minus:
-            change_speed_step(-0.5)
+            change_speed_step(-0.1)
         prev_minus = minus_down
 
-        # 5. เขียนค่าความเร็วต่อเนื่องเมื่อเปิดใช้งาน
+        # เขียนค่าความเร็วต่อเนื่องเมื่อเปิดใช้งาน
         if is_active:
             set_player_anim_speed(target_speed)
 
@@ -123,11 +122,11 @@ def update_ui():
         lbl_mode.config(text="สถานะ [F9]: ปิดใช้งาน (ความเร็วปกติ 1.0x)", fg="red")
         btn_toggle.config(text="เปิดความเร็ว (F9)")
 
-    lbl_status.config(text=f"ความเร็วที่ตั้งไว้: {target_speed:.1f}x  (กด + / - เพื่อปรับ)")
+    lbl_status.config(text=f"ความเร็วที่ตั้งไว้: {target_speed:.1f}x  (กด + / - เพื่อปรับทีละ 0.1)")
 
 def on_slider_change(val):
     global target_speed
-    target_speed = float(val)
+    target_speed = round(float(val), 1)
     update_ui()
 
 def toggle_button():
@@ -147,7 +146,7 @@ threading.Thread(target=worker_loop, daemon=True).start()
 
 root = tk.Tk()
 root.title("GTA SA Player Speed Panel")
-root.geometry("350x220")
+root.geometry("360x220")
 root.attributes("-topmost", True)
 root.protocol("WM_DELETE_WINDOW", on_closing)
 
@@ -159,11 +158,11 @@ lbl_conn.pack()
 lbl_mode = tk.Label(root, text="สถานะ [F9]: ปิดใช้งาน (ความเร็วปกติ 1.0x)", font=("Tahoma", 9, "bold"), fg="red")
 lbl_mode.pack(pady=2)
 
-lbl_status = tk.Label(root, text="ความเร็วที่ตั้งไว้: 2.0x  (กด + / - เพื่อปรับ)", font=("Tahoma", 9))
+lbl_status = tk.Label(root, text="ความเร็วที่ตั้งไว้: 1.1x  (กด + / - เพื่อปรับทีละ 0.1)", font=("Tahoma", 9))
 lbl_status.pack(pady=2)
 
-slider = tk.Scale(root, from_=1.0, to=5.0, resolution=0.1, orient="horizontal", length=260, command=on_slider_change)
-slider.set(2.0)
+slider = tk.Scale(root, from_=1.0, to=3.0, resolution=0.1, orient="horizontal", length=270, command=on_slider_change)
+slider.set(1.1)
 slider.pack(pady=4)
 
 btn_toggle = tk.Button(root, text="เปิดความเร็ว (F9)", command=toggle_button, width=20)
