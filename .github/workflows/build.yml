@@ -3,8 +3,8 @@ name: Build Panel.exe
 on:
   push:
     tags:
-      - 'v*' # ทำงานอัตโนมัติเมื่อสร้าง Tag เวอร์ชัน เช่น v1.0, v1.1
-  workflow_dispatch: # หรือกดปุ่มสั่งรันเองในแท็บ Actions บน GitHub
+      - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -29,6 +29,12 @@ jobs:
       - name: Build EXE with PyInstaller
         run: |
           pyinstaller --onefile --noconsole --name Panel panel.py
+
+      - name: Upload Panel.exe Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Panel-EXE
+          path: dist/Panel.exe
 
       - name: Create Release and Upload EXE
         uses: softprops/action-gh-release@v2
